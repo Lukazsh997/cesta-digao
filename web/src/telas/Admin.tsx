@@ -24,12 +24,15 @@ export function Admin() {
   const [recado, setRecado] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [novaCategoria, setNovaCategoria] = useState('');
+  // Desativado sai da lista por padrão. Ele continua existindo por causa das
+  // cestas antigas, mas poluir o cadastro com produto fora de uso confunde.
+  const [mostrarInativos, setMostrarInativos] = useState(false);
 
   const campoFoto = useRef<HTMLInputElement>(null);
 
-  async function recarregar() {
+  async function recarregar(comInativos = mostrarInativos) {
     const [listaProdutos, listaCategorias] = await Promise.all([
-      api.produtos({ incluirInativos: true }),
+      api.produtos({ incluirInativos: comInativos }),
       api.categorias(),
     ]);
     setProdutos(listaProdutos);
@@ -37,8 +40,9 @@ export function Admin() {
   }
 
   useEffect(() => {
-    recarregar().catch(() => setErro('Não foi possível carregar o cadastro.'));
-  }, []);
+    recarregar(mostrarInativos).catch(() => setErro('Não foi possível carregar o cadastro.'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mostrarInativos]);
 
   function limpar() {
     setForm({ ...VAZIO });
@@ -109,10 +113,25 @@ export function Admin() {
     }
     try {
       await api.desativarProduto(produto.id);
+      if (editando === produto.id) limpar();
       await recarregar();
-      setRecado('Produto desativado.');
+      setRecado(
+        mostrarInativos
+          ? 'Produto desativado.'
+          : 'Produto desativado. Marque "Mostrar desativados" para trazê-lo de volta.',
+      );
     } catch {
       setErro('Não foi possível desativar o produto.');
+    }
+  }
+
+  async function reativar(produto: Produto) {
+    try {
+      await api.reativarProduto(produto.id);
+      await recarregar();
+      setRecado('Produto reativado.');
+    } catch {
+      setErro('Não foi possível reativar o produto.');
     }
   }
 
@@ -243,37 +262,54 @@ export function Admin() {
 
       <h2>Produtos cadastrados ({produtos.length})</h2>
 
+      <label style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <input
+          type="checkbox"
+          checked={mostrarInativos}
+          onChange={(e) => setMostrarInativos(e.target.checked)}
+          style={{ width: 'auto', minHeight: 0 }}
+        />
+        Mostrar desativados
+      </label>
+
+      {produtos.length === 0 && (
+        <p className="aviso">
+          {mostrarInativos
+            ? 'Nenhum produto cadastrado ainda.'
+            : 'Nenhum produto ativo. Se você desativou algum, marque a caixa acima.'}
+        </p>
+      )}
+
       <div className="grade">
         {produtos.map((produto) => (
           <article key={produto.id} className={`cartao${produto.ativo ? '' : ' inativo'}`}>
-            {produto.foto ? (
-              <img
-                className="foto"
-                src={produto.foto.pequena}
-                alt={produto.nome}
-                loading="lazy"
-                width={400}
-                height={400}
-              />
-            ) : (
-              <div className="vazio" aria-hidden="true">
-                ▦
-              </div>
-            )}
+            <div className="midia">
+              {produto.foto ? (
+                <img className="foto" src={produto.foto.pequena} alt={produto.nome} loading="lazy" />
+              ) : (
+                <div className="vazio" aria-hidden="true">
+                  ▦
+                </div>
+              )}
+            </div>
             <div className="corpo">
               <span className="nome">{produto.nome}</span>
               <span className="preco">{emReais(produto.preco_centavos)}</span>
-              <span className="meta">
-                por {produto.unidade}
-                {produto.ativo ? '' : ' · inativo'}
-              </span>
+              <span className="meta">por {produto.unidade}</span>
+              {!produto.ativo && <span className="selo">desativado</span>}
               <div className="linha" style={{ marginTop: 'auto', paddingTop: 8 }}>
-                <button type="button" className="botao secundario" onClick={() => editar(produto)}>
-                  Editar
-                </button>
-                {produto.ativo && (
-                  <button type="button" className="botao perigo" onClick={() => desativar(produto)}>
-                    Desativar
+                {produto.ativo ? (
+                  <>
+                    <button type="button" className="botao secundario" onClick={() => editar(produto)}>
+                      Editar
+                    </button>
+                    <button type="button" className="botao perigo" onClick={() => desativar(produto)}>
+                      Desativar
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" className="botao" onClick={() => reativar(produto)}>
+                    Reativar
                   </button>
                 )}
               </div>

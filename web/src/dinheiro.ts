@@ -30,10 +30,19 @@ export function paraCentavos(entrada: string): number | null {
   let decimais = '';
 
   if (corte !== -1) {
+    const separador = texto[corte];
     const depois = texto.slice(corte + 1);
-    if (depois.length <= 2 && /^\d+$/.test(depois)) {
+
+    if (!/^\d+$/.test(depois)) return null;
+
+    if (depois.length <= 2) {
       inteiros = texto.slice(0, corte);
       decimais = depois;
+    } else if (depois.length === 3 && separador === '.') {
+      // "1.234" é ponto de milhar. Com vírgula ("12,345") é erro de digitação,
+      // porque em português a vírgula é decimal — recusa, não adivinha.
+    } else {
+      return null;
     }
   }
 

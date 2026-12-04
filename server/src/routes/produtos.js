@@ -1,7 +1,7 @@
 import { db } from '../db.js';
 import { config } from '../config.js';
 import { exigirAdmin, exigirLeitura } from '../auth.js';
-import { paraCentavos } from '../lib/dinheiro.js';
+import { centavosDeTexto, centavosExatos } from '../lib/dinheiro.js';
 import { removerFoto, salvarFoto, urlsDaFoto } from '../lib/imagens.js';
 
 const UNIDADES = new Set(['un', 'kg', 'g', 'l', 'ml', 'pct', 'cx', 'dz']);
@@ -51,8 +51,14 @@ function validar(campos, { parcial = false } = {}) {
   }
 
   if (!parcial || campos.preco !== undefined || campos.preco_centavos !== undefined) {
-    const bruto = campos.preco_centavos ?? campos.preco;
-    const centavos = paraCentavos(bruto);
+    // Os dois campos existem de proposito e NAO sao intercambiaveis:
+    // preco_centavos ja vem convertido, preco e texto em reais. Em multipart
+    // ambos chegam como string, entao quem decide e a chave, nao o tipo.
+    const centavos =
+      campos.preco_centavos !== undefined && campos.preco_centavos !== ''
+        ? centavosExatos(campos.preco_centavos)
+        : centavosDeTexto(campos.preco);
+
     if (centavos === null) erros.push('Preco invalido. Use algo como 12,50.');
     dados.preco_centavos = centavos;
   }

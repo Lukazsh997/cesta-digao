@@ -85,20 +85,15 @@ export function Catalogo() {
       <div className="grade">
         {visiveis.map((produto) => (
           <article key={produto.id} className="cartao">
-            {produto.foto ? (
-              <img
-                className="foto"
-                src={produto.foto.pequena}
-                alt={produto.nome}
-                loading="lazy"
-                width={400}
-                height={400}
-              />
-            ) : (
-              <div className="vazio" aria-hidden="true">
-                ▦
-              </div>
-            )}
+            <div className="midia">
+              {produto.foto ? (
+                <img className="foto" src={produto.foto.pequena} alt={produto.nome} loading="lazy" />
+              ) : (
+                <div className="vazio" aria-hidden="true">
+                  ▦
+                </div>
+              )}
+            </div>
             <div className="corpo">
               <span className="nome">{produto.nome}</span>
               <span className="preco">{emReais(produto.preco_centavos)}</span>

@@ -67,4 +67,7 @@ export const api = {
 
   desativarProduto: (id: number) =>
     pedir<{ ok: true; acao: string }>(`/api/produtos/${id}`, { method: 'DELETE' }),
+
+  reativarProduto: (id: number) =>
+    pedir<Produto>(`/api/produtos/${id}`, json('PUT', { ativo: true })),
 };

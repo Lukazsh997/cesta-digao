@@ -4,49 +4,71 @@
  * O banco guarda INTEGER em centavos. A interface digita "12,50" ou "1.234,56".
  * Fazer Number("12.50") * 100 produz 1249.9999999999998 em alguns valores, e o
  * erro se acumula no total da cesta, entao a conversao e feita sobre o texto.
+ *
+ * Sao DUAS funcoes de propositos diferentes, e misturar as duas ja custou um
+ * bug: campo multipart chega sempre como string, entao "1200" vindo do
+ * frontend (que ja converteu) era lido como 1200 reais e virava R$ 1.200,00.
+ *
+ *   centavosDeTexto  - texto em REAIS digitado por gente    "12,50" -> 1250
+ *   centavosExatos   - centavos que ja vem prontos          "1250"  -> 1250
  */
 
 const SO_DIGITOS = /^\d+$/;
 
+/** Texto em reais -> centavos. null quando nao da para converter. */
+export function centavosDeTexto(entrada) {
+  if (entrada === null || entrada === undefined || entrada === '') return null;
+
+  const texto = String(entrada).trim().replace(/\s/g, '').replace(/^R\$/i, '');
+  if (!texto || texto.startsWith('-')) return null;
+
+  const corte = Math.max(texto.lastIndexOf(','), texto.lastIndexOf('.'));
+
+  let inteiros = texto;
+  let decimais = '';
+
+  if (corte !== -1) {
+    const separador = texto[corte];
+    const depois = texto.slice(corte + 1);
+
+    if (!SO_DIGITOS.test(depois)) return null;
+
+    if (depois.length <= 2) {
+      // "12,50" e "1234.56": separador decimal.
+      inteiros = texto.slice(0, corte);
+      decimais = depois;
+    } else if (depois.length === 3 && separador === '.') {
+      // "1.234": ponto de milhar, como se escreve em portugues.
+      // Com virgula isso seria "12,345", que em portugues e erro de digitacao
+      // (a virgula e decimal), entao cai no return null abaixo.
+    } else {
+      return null;
+    }
+  }
+
+  inteiros = inteiros.replace(/[.,]/g, '') || '0';
+  if (!SO_DIGITOS.test(inteiros)) return null;
+  if (decimais && !SO_DIGITOS.test(decimais)) return null;
+
+  const centavos = Number.parseInt(inteiros + decimais.padEnd(2, '0'), 10);
+  return Number.isSafeInteger(centavos) ? centavos : null;
+}
+
 /**
- * Aceita centavos ja inteiros (12345) ou texto em reais ("123,45", "1.234,56",
- * "1234.56"). Devolve inteiro de centavos ou null se nao der para converter.
+ * Centavos que ja vem prontos, como numero ou como string de digitos.
+ * Nao multiplica nada: "1250" vale 1250 centavos, e nao 1250 reais.
  */
-export function paraCentavos(entrada) {
+export function centavosExatos(entrada) {
   if (entrada === null || entrada === undefined || entrada === '') return null;
 
   if (typeof entrada === 'number') {
     return Number.isInteger(entrada) && entrada >= 0 ? entrada : null;
   }
 
-  let texto = String(entrada).trim().replace(/\s/g, '').replace(/^R\$/i, '');
-  if (!texto) return null;
+  const texto = String(entrada).trim();
+  if (!SO_DIGITOS.test(texto)) return null;
 
-  const negativo = texto.startsWith('-');
-  if (negativo) return null;
-
-  const ultimaVirgula = texto.lastIndexOf(',');
-  const ultimoPonto = texto.lastIndexOf('.');
-  const corte = Math.max(ultimaVirgula, ultimoPonto);
-
-  let inteiros = texto;
-  let decimais = '';
-
-  if (corte !== -1) {
-    const depois = texto.slice(corte + 1);
-    // Um separador seguido de 1 ou 2 digitos e decimal; 3 digitos e milhar.
-    if (depois.length <= 2 && SO_DIGITOS.test(depois)) {
-      inteiros = texto.slice(0, corte);
-      decimais = depois;
-    }
-  }
-
-  inteiros = inteiros.replace(/[.,]/g, '');
-  if (inteiros === '') inteiros = '0';
-  if (!SO_DIGITOS.test(inteiros)) return null;
-  if (decimais && !SO_DIGITOS.test(decimais)) return null;
-
-  const centavos = Number.parseInt(inteiros + decimais.padEnd(2, '0'), 10);
+  const centavos = Number.parseInt(texto, 10);
   return Number.isSafeInteger(centavos) ? centavos : null;
 }
 
