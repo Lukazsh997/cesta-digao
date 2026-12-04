@@ -20,6 +20,23 @@ O backend é JavaScript puro em ESM, sem transpilação: o container roda
 `node src/index.js` direto. O frontend é compilado e servido pelo próprio
 backend, na mesma origem — sem CORS e com o escopo do service worker inteiro.
 
+## Rodar com Docker
+
+```bash
+docker compose up -d --build
+```
+
+Abre em http://localhost:3000. No primeiro boot o sistema cria o administrador
+sozinho e mostra a senha no log (`docker compose logs app`); defina
+`ADMIN_LOGIN` e `ADMIN_SENHA` no compose se preferir escolher.
+
+Para entregar a alguém que não mexe com isso, mande o [INSTALAR.md](INSTALAR.md).
+
+A imagem também é publicada pelo GitHub Actions em
+`ghcr.io/lukazsh997/cesta-digao`. Pacote no GHCR nasce privado: para alguém
+baixar sem autenticar, é preciso marcá-lo como público uma vez, em
+Packages → cesta-digao → Package settings → Change visibility.
+
 ## Rodar em desenvolvimento
 
 ```bash
@@ -43,7 +60,7 @@ desenvolvimento, de propósito: cache em dev confunde mais do que ajuda.
 
 ```bash
 cd web && npm run build          # gera web/dist
-cd ../server && NODE_ENV=production COOKIE_SECRET=$(openssl rand -hex 32) npm start
+cd ../server && NODE_ENV=production npm start
 ```
 
 Com `web/dist` presente o servidor passa a servir a interface em `/`, e
@@ -62,17 +79,10 @@ compila nada — não precisa de Visual Studio Build Tools.
 > A 13 resolveu isso. Se você vir esse erro, está com `node_modules` antigo —
 > rode `npm ci` dentro de `server/`.
 
-O `openssl` não existe por padrão no Windows. Para gerar o segredo:
-
-```powershell
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
-E no PowerShell as variáveis vão antes, não na mesma linha do comando:
+No PowerShell as variáveis vão antes, não na mesma linha do comando:
 
 ```powershell
 $env:NODE_ENV = "production"
-$env:COOKIE_SECRET = "<o hex gerado acima>"
 npm start
 ```
 
@@ -93,7 +103,7 @@ Dois cuidados:
 | `HOST` | `0.0.0.0` | Interface de escuta |
 | `DATA_DIR` | `./data` | Banco e fotos. É o que vai no volume do Docker |
 | `AUTH_MODE` | `all` | `all` exige login em tudo; `admin` abre o catálogo |
-| `COOKIE_SECRET` | — | Obrigatório em produção. `openssl rand -hex 32` |
+| `COOKIE_SECRET` | sorteado e guardado em `DATA_DIR/cookie-secret` | Assina o cookie de sessão |
 | `COOKIE_SECURE` | `true` em produção | Cookie só por HTTPS |
 | `SESSAO_DIAS` | `30` | Validade da sessão |
 | `FOTO_MAX_BYTES` | `12582912` | Limite por foto enviada |

@@ -7,6 +7,7 @@ import estatico from '@fastify/static';
 
 import { config } from './config.js';
 import { db, migrar, limparSessoesExpiradas } from './db.js';
+import { anunciarAdmin, garantirAdmin } from './bootstrap.js';
 import { identificar } from './auth.js';
 import rotasAuth from './routes/auth.js';
 import rotasCategorias from './routes/categorias.js';
@@ -92,6 +93,9 @@ app.setNotFoundHandler((request, reply) => {
 
 const novas = migrar();
 if (novas.length) app.log.info({ migrations: novas }, 'migrations aplicadas');
+
+// Primeiro boot com banco vazio: cria o administrador e mostra a senha uma vez.
+anunciarAdmin(await garantirAdmin());
 
 const faxina = setInterval(() => {
   const removidas = limparSessoesExpiradas();

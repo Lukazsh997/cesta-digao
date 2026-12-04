@@ -10,6 +10,7 @@
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "seed": "node src/seed.js",
+    "senha": "node src/senha.js",
     "test": "node --test \"src/**/*.test.js\"",
     "migrate": "node -e \"import('./src/db.js').then(m => console.log('aplicadas:', m.migrar()))\""
   },

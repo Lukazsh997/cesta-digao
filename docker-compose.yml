@@ -1,0 +1,36 @@
+services:
+  app:
+    image: ghcr.io/lukazsh997/cesta-digao:latest
+    # Para construir a imagem aqui em vez de baixar pronta, comente a linha
+    # acima e descomente esta:
+    # build: .
+    container_name: cesta-digao
+    restart: unless-stopped
+
+    ports:
+      # Mude só o número da esquerda se a porta 3000 já estiver ocupada.
+      - "3000:3000"
+
+    environment:
+      # O cookie de sessão só trafegaria por HTTPS com isto em true. Em casa o
+      # acesso é por http://localhost, então fica false.
+      COOKIE_SECURE: "false"
+
+      # all   = nada abre sem login (padrão)
+      # admin = catálogo aberto, cadastro protegido
+      AUTH_MODE: "all"
+
+      # Opcionais. Sem eles o sistema cria o usuário "admin" no primeiro boot
+      # e mostra uma senha sorteada no log (docker compose logs app).
+      # ADMIN_LOGIN: "seu.login"
+      # ADMIN_SENHA: "uma senha sua"
+
+      # Opcional. Sem ele, um segredo é sorteado e guardado no volume.
+      # COOKIE_SECRET: ""
+
+    volumes:
+      # Banco, fotos dos produtos e segredo de sessão. É o que você faz backup.
+      - dados:/app/data
+
+volumes:
+  dados:
