@@ -19,8 +19,21 @@ FROM node:22-bookworm-slim AS deps
 WORKDIR /app/server
 
 COPY server/package.json server/package-lock.json ./
+
 # --omit=dev tira o pino-pretty; as optionalDependencies do sharp ficam.
-RUN npm ci --omit=dev && npm cache clean --force
+#
+# --ignore-scripts nao e paranoia, e necessario: o better-sqlite3 traz um
+# binding.gyp e nenhum script "install", e nesse caso o npm dispara
+# "node-gyp rebuild" por conta propria, mesmo com o binario pronto dentro do
+# pacote. Sem compilador na imagem slim, o build quebraria ali.
+#
+# Os tres modulos nativos resolvem o binario em tempo de require
+# (node-gyp-build no better-sqlite3 e no argon2, pacote por plataforma no
+# sharp), entao nenhum script de instalacao e preciso.
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
+
+# Falha o build aqui, e nao em producao, se algum binario nativo nao carregar.
+RUN node -e "require('better-sqlite3'); require('sharp'); require('argon2'); console.log('modulos nativos ok')"
 
 # ---------- 3. imagem final ----------
 FROM node:22-bookworm-slim
