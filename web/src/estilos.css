@@ -1,0 +1,371 @@
+:root {
+  --marrom: #8a5a2b;
+  --marrom-escuro: #6b4420;
+  --creme: #faf7f2;
+  --cartao: #ffffff;
+  --borda: #e6ddd1;
+  --texto: #2d2622;
+  --texto-fraco: #7a6e64;
+  --erro: #a32d2d;
+  --ok: #3b6d11;
+  --raio: 12px;
+
+  /* Altura da barra inferior + a safe area do iPhone. */
+  --barra: 64px;
+  --rodape: calc(var(--barra) + env(safe-area-inset-bottom, 0px));
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--creme);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  /* Evita o "zoom" de duplo toque e o scroll elástico atrás do app. */
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+}
+
+#raiz {
+  min-height: 100dvh;
+}
+
+.app {
+  padding-bottom: calc(var(--rodape) + 16px);
+}
+
+/* ---------- cabeçalho ---------- */
+
+.topo {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--marrom);
+  color: #fff;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.topo h1 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.topo .quem {
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.conteudo {
+  padding: 16px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+/* ---------- barra inferior ---------- */
+
+.barra {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: grid;
+  /* Colunas automáticas: a aba Admin some para quem não é administrador. */
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  background: var(--cartao);
+  border-top: 1px solid var(--borda);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.barra button {
+  /* 44px é o mínimo confortável para o polegar. */
+  min-height: 44px;
+  height: var(--barra);
+  border: 0;
+  background: none;
+  color: var(--texto-fraco);
+  font-size: 12px;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.barra button[aria-current='page'] {
+  color: var(--marrom);
+  font-weight: 600;
+}
+
+.barra .marca {
+  font-size: 20px;
+  line-height: 1;
+}
+
+/* ---------- cartões e grid ---------- */
+
+.grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (min-width: 720px) {
+  .grade {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.cartao {
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.cartao .foto {
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  object-fit: cover;
+  background: #f0e9df;
+  display: block;
+}
+
+.cartao .vazio {
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  background: #f0e9df;
+  color: var(--texto-fraco);
+  font-size: 28px;
+}
+
+.cartao .corpo {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.cartao .nome {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.cartao .preco {
+  color: var(--marrom-escuro);
+  font-weight: 600;
+}
+
+.cartao .meta {
+  color: var(--texto-fraco);
+  font-size: 13px;
+}
+
+.inativo {
+  opacity: 0.55;
+}
+
+/* ---------- formulários ---------- */
+
+.form {
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 560px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  /* 16px impede o iOS de dar zoom ao focar o campo. */
+  font-size: 16px;
+  color: var(--texto);
+  background: #fff;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 11px 12px;
+  min-height: 44px;
+  width: 100%;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--marrom);
+  outline-offset: 1px;
+}
+
+textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.linha {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.linha > * {
+  flex: 1 1 140px;
+}
+
+.botao {
+  font: inherit;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 11px 18px;
+  border-radius: 8px;
+  border: 1px solid var(--marrom);
+  background: var(--marrom);
+  color: #fff;
+  cursor: pointer;
+}
+
+.botao:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.botao.secundario {
+  background: transparent;
+  color: var(--marrom-escuro);
+}
+
+.botao.perigo {
+  background: transparent;
+  border-color: var(--erro);
+  color: var(--erro);
+}
+
+/* ---------- avisos ---------- */
+
+.aviso {
+  border-radius: var(--raio);
+  padding: 12px 14px;
+  font-size: 14px;
+  border: 1px solid var(--borda);
+  background: var(--cartao);
+}
+
+.aviso.erro {
+  border-color: #e7bcbc;
+  background: #fcebeb;
+  color: var(--erro);
+}
+
+.aviso.ok {
+  border-color: #cfe3b2;
+  background: #eef5e4;
+  color: var(--ok);
+}
+
+.secao {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.secao h2 {
+  font-size: 18px;
+  margin: 0;
+}
+
+.fraco {
+  color: var(--texto-fraco);
+  font-size: 14px;
+}
+
+.lista-simples {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lista-simples li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+/* ---------- login ---------- */
+
+.login {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.login .caixa {
+  width: 100%;
+  max-width: 380px;
+}
+
+.login h1 {
+  font-size: 22px;
+  margin: 0 0 4px;
+}
+
+/* ---------- instalação ---------- */
+
+.instalar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 14px;
+}
+
+.instalar ol {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  color: var(--texto-fraco);
+}

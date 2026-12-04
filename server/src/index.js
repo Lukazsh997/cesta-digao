@@ -52,17 +52,28 @@ await app.register(estatico, {
 const temFrontend = fs.existsSync(path.join(config.webDist, 'index.html'));
 
 if (temFrontend) {
+  // O service worker e o manifest nunca podem ficar presos em cache, senao a
+  // atualizacao do app nao chega em quem ja instalou. O hook roda depois do
+  // @fastify/static, entao e ele quem tem a ultima palavra sobre o header.
+  const SEM_CACHE = /^\/(sw\.js|registerSW\.js|workbox-[^/]+\.js|manifest\.webmanifest)$/;
+
+  app.addHook('onSend', async (request, reply, carga) => {
+    const caminho = request.url.split('?')[0];
+
+    if (SEM_CACHE.test(caminho)) {
+      reply.header('cache-control', 'no-cache, must-revalidate');
+    } else if (caminho.startsWith('/assets/')) {
+      // O Vite poe o hash do conteudo no nome: mudou o arquivo, mudou a URL.
+      reply.header('cache-control', 'public, max-age=31536000, immutable');
+    }
+
+    return carga;
+  });
+
   await app.register(estatico, {
     root: config.webDist,
     prefix: '/',
     decorateReply: false,
-    setHeaders(resposta, caminho) {
-      // O service worker nunca pode ficar presa em cache, senao a atualizacao
-      // do app nao chega em quem ja instalou.
-      if (/(sw|workbox-[^/]+)\.js$/.test(caminho) || caminho.endsWith('manifest.webmanifest')) {
-        resposta.setHeader('cache-control', 'no-cache');
-      }
-    },
   });
 }
 
