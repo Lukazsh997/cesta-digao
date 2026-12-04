@@ -413,3 +413,275 @@ textarea {
   font-size: 14px;
   color: var(--texto-fraco);
 }
+
+/* ---------- acessibilidade ---------- */
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.topo .sair {
+  background: none;
+  border: 0;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  min-height: 0;
+  width: auto;
+}
+
+/* ---------- contador na aba Cesta ---------- */
+
+.barra .marca {
+  position: relative;
+}
+
+.barra .contador {
+  position: absolute;
+  top: -6px;
+  left: 12px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--marrom);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 17px;
+  text-align: center;
+}
+
+/* ---------- itens da cesta ---------- */
+
+.itens {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.itens li {
+  display: grid;
+  /* Celular: foto à esquerda ocupando as duas linhas; nome em cima, controles embaixo. */
+  grid-template-columns: 64px 1fr auto;
+  grid-template-areas:
+    'foto dados remover'
+    'foto stepper subtotal';
+  align-items: center;
+  gap: 8px 12px;
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 10px 12px;
+}
+
+@media (min-width: 620px) {
+  .itens li {
+    grid-template-columns: 56px 1fr auto auto auto;
+    grid-template-areas: 'foto dados stepper subtotal remover';
+  }
+}
+
+.itens .miniatura {
+  grid-area: foto;
+  align-self: center;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: calc(var(--raio) - 4px);
+  background: #f0e9df;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  color: var(--texto-fraco);
+  font-size: 22px;
+}
+
+.itens .miniatura img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.itens .dados {
+  grid-area: dados;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.itens .nome {
+  font-weight: 600;
+}
+
+.itens .meta {
+  color: var(--texto-fraco);
+  font-size: 13px;
+}
+
+.itens .subtotal {
+  grid-area: subtotal;
+  font-weight: 600;
+  color: var(--marrom-escuro);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.stepper {
+  grid-area: stepper;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stepper button {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--texto);
+}
+
+.stepper input {
+  width: 68px;
+  min-height: 44px;
+  text-align: center;
+  padding: 8px 4px;
+}
+
+.remover {
+  grid-area: remover;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  background: none;
+  color: var(--texto-fraco);
+  font-size: 17px;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.remover:hover {
+  color: var(--erro);
+}
+
+/* ---------- barra fixa de total ---------- */
+
+/* Fica acima da navegação, nunca por baixo dela. */
+.barra-total {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--rodape);
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: var(--cartao);
+  border-top: 1px solid var(--borda);
+}
+
+.barra-total .contas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13px;
+  color: var(--texto-fraco);
+  min-width: 0;
+}
+
+.barra-total .contas strong {
+  color: var(--texto);
+  font-size: 15px;
+}
+
+.barra-total .contas .destaque strong {
+  color: var(--marrom-escuro);
+}
+
+.barra-total .botao {
+  flex: none;
+}
+
+/* Reserva o espaço da barra para o último campo não ficar escondido. */
+.com-barra-total {
+  padding-bottom: 96px;
+}
+
+/* ---------- histórico ---------- */
+
+.cestas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cartao-cesta {
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cartao-cesta .cabeca {
+  display: flex;
+  flex-direction: column;
+}
+
+.cartao-cesta .nome {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.cartao-cesta .meta {
+  color: var(--texto-fraco);
+  font-size: 13px;
+}
+
+.cartao-cesta .contas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 0;
+}
+
+.cartao-cesta .contas div {
+  display: flex;
+  flex-direction: column;
+}
+
+.cartao-cesta dt {
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
+
+.cartao-cesta dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.cartao-cesta .destaque dd {
+  color: var(--marrom-escuro);
+}

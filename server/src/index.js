@@ -11,6 +11,7 @@ import { identificar } from './auth.js';
 import rotasAuth from './routes/auth.js';
 import rotasCategorias from './routes/categorias.js';
 import rotasProdutos from './routes/produtos.js';
+import rotasCestas from './routes/cestas.js';
 
 const app = Fastify({
   logger: config.producao
@@ -36,6 +37,7 @@ app.addHook('preHandler', async (request) => {
 await app.register(rotasAuth);
 await app.register(rotasCategorias);
 await app.register(rotasProdutos);
+await app.register(rotasCestas);
 
 app.get('/api/saude', async () => ({ ok: true, authMode: config.authMode }));
 
