@@ -2,6 +2,7 @@ import { db } from '../db.js';
 import { exigirLogin } from '../auth.js';
 import { calcularCesta, subtotalDoItem } from '../lib/calculo.js';
 import { centavosExatos, paraQuantidade } from '../lib/dinheiro.js';
+import { urlsDaFoto } from '../lib/imagens.js';
 
 const STATUS = new Set(['rascunho', 'finalizada']);
 
@@ -15,15 +16,18 @@ function itensDa(cestaId) {
   return db
     .prepare(
       `SELECT i.id, i.produto_id, i.nome_snapshot, i.quantidade, i.preco_unit_centavos,
-              p.unidade, p.ativo AS produto_ativo, p.preco_centavos AS preco_atual_centavos
+              p.unidade, p.ativo AS produto_ativo, p.preco_centavos AS preco_atual_centavos,
+              p.foto_path
          FROM cesta_itens i
          LEFT JOIN produtos p ON p.id = i.produto_id
         WHERE i.cesta_id = ?
         ORDER BY i.id`,
     )
     .all(cestaId)
-    .map((item) => ({
+    .map(({ foto_path, ...item }) => ({
       ...item,
+      // A foto nao e congelada como o preco: mostra sempre a foto atual do produto.
+      foto: urlsDaFoto(foto_path),
       produto_ativo: item.produto_ativo === null ? null : Boolean(item.produto_ativo),
       subtotal_centavos: subtotalDoItem(item),
     }));

@@ -8,6 +8,25 @@ interface Props {
   aoSalvar: () => void;
 }
 
+/**
+ * Foto pequena do item. A URL fica guardada na cesta em montagem (localStorage);
+ * se a foto do produto for trocada depois, o arquivo antigo some do servidor e
+ * a imagem cai no mesmo marcador de "sem foto" do catálogo em vez de quebrar.
+ */
+function Miniatura({ src, alt }: { src: string | null; alt: string }) {
+  const [falhou, setFalhou] = useState(false);
+
+  return (
+    <div className="miniatura">
+      {src && !falhou ? (
+        <img src={src} alt={alt} loading="lazy" onError={() => setFalhou(true)} />
+      ) : (
+        <span aria-hidden="true">▦</span>
+      )}
+    </div>
+  );
+}
+
 export function Cesta({ aoSalvar }: Props) {
   const {
     cesta,
@@ -96,6 +115,8 @@ export function Cesta({ aoSalvar }: Props) {
       <ul className="itens">
         {cesta.itens.map((item) => (
           <li key={item.produto_id}>
+            <Miniatura key={item.foto ?? ''} src={item.foto} alt={item.nome} />
+
             <div className="dados">
               <span className="nome">{item.nome}</span>
               <span className="meta">

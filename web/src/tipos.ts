@@ -87,6 +87,8 @@ export interface ItemSalvo {
   unidade: string | null;
   produto_ativo: boolean | null;
   preco_atual_centavos: number | null;
+  /** Foto atual do produto; null se ele não tem foto ou foi apagado. */
+  foto: FotoUrls | null;
 }
 
 export interface ExtraSalvo extends ExtraCesta {

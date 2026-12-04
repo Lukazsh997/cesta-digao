@@ -154,7 +154,7 @@ export function ProvedorCesta({ children }: { children: ReactNode }) {
         unidade: item.unidade ?? 'un',
         quantidade: item.quantidade,
         preco_unit_centavos: item.preco_unit_centavos,
-        foto: null,
+        foto: item.foto?.pequena ?? null,
       })),
       extras: salva.extras.map(({ descricao, valor_centavos }) => ({ descricao, valor_centavos })),
     });

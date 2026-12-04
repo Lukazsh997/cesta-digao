@@ -472,11 +472,11 @@ textarea {
 
 .itens li {
   display: grid;
-  /* Celular: nome em cima, controles embaixo. */
-  grid-template-columns: 1fr auto;
+  /* Celular: foto à esquerda ocupando as duas linhas; nome em cima, controles embaixo. */
+  grid-template-columns: 64px 1fr auto;
   grid-template-areas:
-    'dados remover'
-    'stepper subtotal';
+    'foto dados remover'
+    'foto stepper subtotal';
   align-items: center;
   gap: 8px 12px;
   background: var(--cartao);
@@ -487,9 +487,30 @@ textarea {
 
 @media (min-width: 620px) {
   .itens li {
-    grid-template-columns: 1fr auto auto auto;
-    grid-template-areas: 'dados stepper subtotal remover';
+    grid-template-columns: 56px 1fr auto auto auto;
+    grid-template-areas: 'foto dados stepper subtotal remover';
   }
+}
+
+.itens .miniatura {
+  grid-area: foto;
+  align-self: center;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: calc(var(--raio) - 4px);
+  background: #f0e9df;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  color: var(--texto-fraco);
+  font-size: 22px;
+}
+
+.itens .miniatura img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .itens .dados {
