@@ -49,6 +49,36 @@ cd ../server && NODE_ENV=production COOKIE_SECRET=$(openssl rand -hex 32) npm st
 Com `web/dist` presente o servidor passa a servir a interface em `/`, e
 qualquer rota de tela cai no `index.html`.
 
+## Windows
+
+Roda nativamente. `better-sqlite3`, `sharp` e `argon2` publicam binários
+prontos para Windows x64, então o `npm install` não precisa de compilador —
+desde que a versão do Node seja a 22 LTS. Em versão mais nova que os binários,
+o npm cai para compilar do zero e aí exige o Visual Studio Build Tools.
+
+O `openssl` não existe por padrão no Windows. Para gerar o segredo:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+E no PowerShell as variáveis vão antes, não na mesma linha do comando:
+
+```powershell
+$env:NODE_ENV = "production"
+$env:COOKIE_SECRET = "<o hex gerado acima>"
+npm start
+```
+
+Dois cuidados:
+
+- **Não aponte `DATA_DIR` para pasta de rede.** O bloqueio de arquivo do SQLite
+  não é confiável sobre SMB e o banco corrompe. Disco local, sempre.
+- `SIGTERM` não existe no Windows, então o encerramento limpo só acontece com
+  Ctrl+C no console. Rodando como serviço, o processo é morto direto — o WAL do
+  SQLite recupera sozinho, mas o backup deve usar `sqlite3 .backup`, nunca cópia
+  do arquivo.
+
 ## Variáveis de ambiente
 
 | Variável | Padrão | Para quê |
