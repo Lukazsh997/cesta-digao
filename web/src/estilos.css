@@ -76,6 +76,18 @@ body {
   margin: 0 auto;
 }
 
+/* Logo abaixo do cabeçalho fixo; rola junto com a página para não roubar
+   altura da tela pequena o tempo todo. */
+.faixa-offline {
+  margin: 0;
+  padding: 8px 16px;
+  background: #f3e6cf;
+  color: var(--marrom-escuro);
+  border-bottom: 1px solid var(--borda);
+  font-size: 13px;
+  text-align: center;
+}
+
 /* ---------- barra inferior ---------- */
 
 .barra {

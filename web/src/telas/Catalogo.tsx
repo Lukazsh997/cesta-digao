@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api } from '../api';
+import { api, ehSemConexao } from '../api';
 import { emReais } from '../dinheiro';
 import { useCesta } from '../cesta/contexto';
 import type { Categoria, Produto } from '../tipos';
@@ -23,7 +23,15 @@ export function Catalogo() {
         setProdutos(listaProdutos);
         setCategorias(listaCategorias);
       })
-      .catch(() => ativo && setErro('Não foi possível carregar o catálogo.'))
+      .catch(
+        (falha) =>
+          ativo &&
+          setErro(
+            ehSemConexao(falha)
+              ? 'Sem internet, e o catálogo ainda não foi aberto neste aparelho.'
+              : 'Não foi possível carregar o catálogo.',
+          ),
+      )
       .finally(() => ativo && setCarregando(false));
 
     return () => {

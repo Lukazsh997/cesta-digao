@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { api } from './api';
+import { api, ehSemConexao } from './api';
+import { esquecerUsuario, guardarSessao, sessaoGuardada, useOnline } from './offline';
 import { BarraInferior } from './componentes/BarraInferior';
 import { ProvedorCesta, useCesta } from './cesta/contexto';
 import { Login } from './telas/Login';
@@ -12,6 +13,7 @@ import type { Aba, Sessao, Usuario } from './tipos';
 function Logado({ sessao, aoSair }: { sessao: Sessao; aoSair: () => void }) {
   const [aba, setAba] = useState<Aba>('catalogo');
   const { cesta } = useCesta();
+  const online = useOnline();
 
   const ehAdmin = sessao.usuario?.papel === 'admin';
   const itensNaCesta = cesta.itens.length;
@@ -26,6 +28,13 @@ function Logado({ sessao, aoSair }: { sessao: Sessao; aoSair: () => void }) {
           </span>
         )}
       </header>
+
+      {!online && (
+        <p className="faixa-offline" role="status">
+          Sem internet. O catálogo e a cesta em montagem continuam funcionando; para salvar,
+          espere a conexão voltar.
+        </p>
+      )}
 
       <main className="conteudo">
         {aba === 'catalogo' && <Catalogo />}
@@ -50,9 +59,17 @@ export function App() {
   useEffect(() => {
     api
       .sessao()
-      .then(setSessao)
-      // Servidor fora do ar ou primeiro acesso offline: trata como deslogado.
-      .catch(() => setSessao({ autenticado: false, usuario: null, authMode: 'all' }));
+      .then((atual) => {
+        guardarSessao(atual);
+        setSessao(atual);
+      })
+      .catch((falha) => {
+        // Sem conexão: abre com quem estava logado, para o catálogo em cache e a
+        // cesta em montagem continuarem à mão. Sem cópia (primeiro acesso, ou
+        // saiu antes), ou se o servidor respondeu com erro, cai no login.
+        const guardada = ehSemConexao(falha) ? sessaoGuardada() : null;
+        setSessao(guardada ?? { autenticado: false, usuario: null, authMode: 'all' });
+      });
   }, []);
 
   if (!sessao) {
@@ -63,7 +80,11 @@ export function App() {
     );
   }
 
-  const entrar = (usuario: Usuario) => setSessao({ ...sessao, autenticado: true, usuario });
+  const entrar = (usuario: Usuario) => {
+    const nova = { ...sessao, autenticado: true, usuario };
+    guardarSessao(nova);
+    setSessao(nova);
+  };
 
   // Com AUTH_MODE=all nenhuma tela abre sem login. Com admin, só o cadastro exige.
   if (sessao.authMode === 'all' && !sessao.autenticado) {
@@ -78,6 +99,8 @@ export function App() {
 
   async function sair() {
     await api.sair().catch(() => undefined);
+    // Mesmo se o servidor não respondeu: neste aparelho a pessoa saiu.
+    await esquecerUsuario().catch(() => undefined);
     setSessao({ autenticado: false, usuario: null, authMode: sessao!.authMode });
   }
 

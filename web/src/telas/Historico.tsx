@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, ErroApi } from '../api';
+import { api, ehSemConexao, ErroApi } from '../api';
 import { useCesta } from '../cesta/contexto';
 import { emReais } from '../dinheiro';
 import type { CestaResumo } from '../tipos';
@@ -28,7 +28,13 @@ export function Historico({ aoAbrir }: Props) {
 
   useEffect(() => {
     recarregar()
-      .catch(() => setErro('Não foi possível carregar o histórico.'))
+      .catch((falha) =>
+        setErro(
+          ehSemConexao(falha)
+            ? 'Sem internet, e o histórico ainda não foi aberto neste aparelho.'
+            : 'Não foi possível carregar o histórico.',
+        ),
+      )
       .finally(() => setCarregando(false));
   }, []);
 
@@ -41,11 +47,18 @@ export function Historico({ aoAbrir }: Props) {
       return;
     }
 
+    setErro('');
     try {
       carregar(await api.cesta(resumo.id));
       aoAbrir();
-    } catch {
-      setErro('Não foi possível abrir a cesta.');
+    } catch (falha) {
+      // Sem internet só abre o que já foi aberto antes neste aparelho: é o que
+      // o service worker tem guardado.
+      setErro(
+        ehSemConexao(falha)
+          ? `Sem internet, e "${resumo.nome}" ainda não foi aberta neste aparelho. Abra com conexão uma vez para ela ficar disponível offline.`
+          : 'Não foi possível abrir a cesta.',
+      );
     }
   }
 
@@ -70,8 +83,8 @@ export function Historico({ aoAbrir }: Props) {
       await api.excluirCesta(resumo.id);
       await recarregar();
       setRecado('Cesta excluída.');
-    } catch {
-      setErro('Não foi possível excluir a cesta.');
+    } catch (falha) {
+      setErro(falha instanceof ErroApi ? falha.message : 'Não foi possível excluir a cesta.');
     }
   }
 

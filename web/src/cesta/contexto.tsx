@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { calcularCesta } from '../calculo';
+import { gravarRascunho, lerRascunho, pedirArmazenamentoPersistente } from './rascunho';
 import type {
   CestaEmMontagem,
   CestaSalva,
@@ -16,8 +17,6 @@ import type {
   Produto,
   TotaisCesta,
 } from '../tipos';
-
-const CHAVE = 'cesta-em-montagem';
 
 const VAZIA: CestaEmMontagem = {
   id: null,
@@ -28,19 +27,11 @@ const VAZIA: CestaEmMontagem = {
   extras: [],
 };
 
-function ler(): CestaEmMontagem {
-  try {
-    const bruto = localStorage.getItem(CHAVE);
-    if (!bruto) return VAZIA;
-    const salvo = JSON.parse(bruto) as CestaEmMontagem;
-    // Guarda contra formato antigo ou dado corrompido.
-    if (!Array.isArray(salvo?.itens) || !Array.isArray(salvo?.extras)) return VAZIA;
-    return { ...VAZIA, ...salvo };
-  } catch {
-    // Safari em navegação privada bloqueia localStorage. A cesta vive só na
-    // memória nesse caso, o que é aceitável até a Fase 3 trazer o IndexedDB.
-    return VAZIA;
-  }
+/** Guarda contra formato antigo ou dado corrompido. */
+function validar(bruto: unknown): CestaEmMontagem {
+  const salvo = bruto as Partial<CestaEmMontagem> | null;
+  if (!Array.isArray(salvo?.itens) || !Array.isArray(salvo?.extras)) return VAZIA;
+  return { ...VAZIA, ...salvo };
 }
 
 interface Contexto {
@@ -63,15 +54,26 @@ interface Contexto {
 const CestaContexto = createContext<Contexto | null>(null);
 
 export function ProvedorCesta({ children }: { children: ReactNode }) {
-  const [cesta, setCesta] = useState<CestaEmMontagem>(ler);
+  const [cesta, setCesta] = useState<CestaEmMontagem>(VAZIA);
+  // Até o rascunho chegar do IndexedDB nada é gravado: senão a cesta VAZIA
+  // do estado inicial apagaria o rascunho antes de ele ser lido.
+  const [carregada, setCarregada] = useState(false);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(CHAVE, JSON.stringify(cesta));
-    } catch {
-      // ver comentário em ler()
-    }
-  }, [cesta]);
+    let ativo = true;
+    lerRascunho()
+      .then((bruto) => ativo && setCesta(validar(bruto)))
+      .catch(() => undefined)
+      .finally(() => ativo && setCarregada(true));
+    void pedirArmazenamentoPersistente();
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (carregada) void gravarRascunho(cesta);
+  }, [cesta, carregada]);
 
   const quantidadeDe = useCallback(
     (produtoId: number) => cesta.itens.find((i) => i.produto_id === produtoId)?.quantidade ?? 0,
@@ -195,6 +197,16 @@ export function ProvedorCesta({ children }: { children: ReactNode }) {
       limpar,
     ],
   );
+
+  // Leva milissegundos. Mostrar as telas antes deixaria o contador da cesta e o
+  // "Adicionar" do catálogo trabalhando sobre a cesta errada nesse intervalo.
+  if (!carregada) {
+    return (
+      <div className="login">
+        <p className="fraco">Carregando…</p>
+      </div>
+    );
+  }
 
   return <CestaContexto.Provider value={valor}>{children}</CestaContexto.Provider>;
 }

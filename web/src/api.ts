@@ -16,11 +16,28 @@ export class ErroApi extends Error {
   }
 }
 
+/** status 0: a requisição nem chegou ao servidor (sem internet, servidor fora). */
+export const SEM_CONEXAO = 0;
+
+export function ehSemConexao(erro: unknown): boolean {
+  return erro instanceof ErroApi && erro.status === SEM_CONEXAO;
+}
+
 async function pedir<T>(caminho: string, opcoes: RequestInit = {}): Promise<T> {
-  const resposta = await fetch(caminho, {
-    credentials: 'same-origin',
-    ...opcoes,
-  });
+  let resposta: Response;
+  try {
+    resposta = await fetch(caminho, {
+      credentials: 'same-origin',
+      ...opcoes,
+    });
+  } catch {
+    // fetch só rejeita quando não houve resposta nenhuma. Com o service worker
+    // no meio, é também o que acontece quando a rede falha e não há cópia.
+    throw new ErroApi(
+      'Sem conexão com o servidor. Confira a internet e tente de novo.',
+      SEM_CONEXAO,
+    );
+  }
 
   if (resposta.status === 204) return undefined as T;
 

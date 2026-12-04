@@ -137,12 +137,14 @@ server/
     routes/               auth, categorias, produtos, cestas
     lib/                  dinheiro (centavos), calculo (totais), imagens (WebP)
 web/
-  scripts/gerar-icones.mjs  ícones do PWA a partir de um SVG
+  scripts/gerar-icones.mjs  ícones e splash do iOS a partir de um SVG
   src/
     App.tsx               sessão, abas e o gate de login
     api.ts                cliente HTTP
+    offline.ts            estado da conexão, última sessão, limpeza ao sair
     calculo.ts            espelho do cálculo do servidor, para o total ao vivo
     cesta/contexto.tsx    cesta em montagem, compartilhada entre as telas
+    cesta/rascunho.ts     rascunho da cesta no IndexedDB
     telas/                Login, Catálogo, Cesta, Histórico, Admin
     componentes/          BarraInferior, InstalarApp
 ```
@@ -166,14 +168,15 @@ Seis de domínio — `usuarios`, `categorias`, `produtos`, `cestas`,
 
 1. ~~**Fundação** — schema, autenticação, CRUD de produtos, shell PWA instalável~~ ✔
 2. ~~**Montagem** — catálogo, carrinho, custos extras, cálculo, salvar e histórico~~ ✔
-3. **Offline** — cache em runtime, rascunho no IndexedDB, splash do iOS
+3. ~~**Offline** — cache em runtime, rascunho no IndexedDB, splash do iOS~~ ✔
 4. **Deploy** — Dockerfile, compose com Caddy, HTTPS e rotina de backup
 
 ### A cesta em montagem
 
-Vive no navegador (`localStorage`) até você tocar em Salvar. Isso mantém o
-total respondendo a cada tecla sem ida ao servidor, e é a base para o rascunho
-offline da Fase 3.
+Vive no aparelho (IndexedDB) até você tocar em Salvar, e só sai dele quando o
+servidor confirma. Isso mantém o total respondendo a cada tecla sem ida ao
+servidor e garante que nada se perde sem internet. Quem atualiza da Fase 2 tem
+o rascunho do `localStorage` migrado sozinho na primeira abertura.
 
 No momento em que um produto entra na cesta, o preço dele é **copiado**. A
 partir daí a linha não muda mais, nem se o produto for reajustado. Reabrir uma
@@ -183,3 +186,44 @@ Duplicar tem duas formas: **Duplicar** mantém os preços congelados do original
 **Duplicar com preços de hoje** vai ao cadastro buscar o valor atual de cada
 produto. A segunda recusa a operação se algum produto da cesta tiver sido
 apagado do cadastro, porque aí não há preço novo para buscar.
+
+### Sem internet
+
+O que funciona depende do que já foi aberto naquele aparelho com conexão:
+
+| | Sem internet |
+|---|---|
+| Abrir o app | Sim, com o último usuário logado |
+| Catálogo e fotos | Sim, a última versão vista |
+| Montar a cesta, total e margem | Sim |
+| Histórico | A lista e as cestas já abertas antes |
+| Salvar, duplicar, excluir, cadastro | Não: o app avisa e o rascunho fica guardado |
+
+Uma faixa no topo avisa quando o aparelho está sem rede. O login continua
+valendo só no servidor: o app guarda apenas nome e papel de quem estava logado
+para conseguir abrir, e qualquer requisição com internet é validada de novo.
+Ao **sair**, o histórico em cache é apagado do aparelho; o catálogo fica, por
+ser o mesmo para todos da loja.
+
+Cache do service worker (`web/vite.config.ts`):
+
+| Rota | Estratégia | Por quê |
+|---|---|---|
+| `/api/produtos`, `/api/categorias` | stale-while-revalidate | abre instantâneo, atualiza em segundo plano |
+| `/api/cestas` | network-first, 4 s | muda a cada cesta salva; a cópia é só plano B |
+| `/uploads/` | cache-first, 60 dias | o nome da foto muda a cada upload |
+
+### Splash do iOS
+
+O iOS ignora as cores e ícones do manifest ao abrir o app instalado: sem
+`apple-touch-startup-image` a tela fica branca até carregar. São 20 imagens,
+uma por tamanho de tela de iPhone e iPad, em `web/public/splash/`. Saem do mesmo
+desenho dos ícones:
+
+```bash
+cd web && npm run icones
+```
+
+O script também reescreve os `<link>` correspondentes no `index.html`, entre
+os marcadores `splash:inicio` e `splash:fim`. Aparelho novo da Apple: adicione
+a tela na lista `TELAS` de `web/scripts/gerar-icones.mjs` e rode de novo.

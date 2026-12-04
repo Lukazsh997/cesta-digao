@@ -35,6 +35,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Splash do iOS: o próprio iOS baixa a do aparelho ao instalar na tela
+        // inicial. Pré-carregar as 20 seria baixar 200 KB que ninguém usa.
+        globIgnores: ['**/splash/**'],
         // O service worker não pode responder por /api nem por /uploads:
         // navegação cai no index.html, o resto segue as regras abaixo.
         navigateFallback: '/index.html',
@@ -54,6 +57,20 @@ export default defineConfig({
             handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'api-categorias',
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
+            // Histórico: rede primeiro, porque ele muda a cada cesta salva; a
+            // cópia só entra sem internet. Vale para a lista e para cada cesta
+            // já aberta neste aparelho. Os dados são de quem está logado: o
+            // cache é apagado ao sair (CACHES_DO_USUARIO em src/offline.ts).
+            urlPattern: ({ url }) => url.pathname.startsWith('/api/cestas'),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'api-cestas',
+              // Rede ruim, não só ausente: depois de 4 s mostra a cópia.
+              networkTimeoutSeconds: 4,
               cacheableResponse: { statuses: [200] },
             },
           },

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api, ErroApi } from '../api';
+import { api, ehSemConexao, ErroApi } from '../api';
 import { useCesta } from '../cesta/contexto';
 import { subtotalDoItem } from '../calculo';
 import { emReais, paraCentavos } from '../dinheiro';
@@ -72,7 +72,15 @@ export function Cesta({ aoSalvar }: Props) {
       setRecado(`"${salva.nome}" salva no histórico.`);
       aoSalvar();
     } catch (falha) {
-      setErro(falha instanceof ErroApi ? falha.message : 'Falha ao salvar a cesta.');
+      if (ehSemConexao(falha)) {
+        // Nada se perde: o rascunho já está gravado no aparelho e só sai
+        // dele quando o servidor confirma (limpar() acima).
+        setErro(
+          'Sem internet. A cesta continua guardada neste aparelho; toque em Salvar de novo quando a conexão voltar.',
+        );
+      } else {
+        setErro(falha instanceof ErroApi ? falha.message : 'Falha ao salvar a cesta.');
+      }
     } finally {
       setSalvando(false);
     }
