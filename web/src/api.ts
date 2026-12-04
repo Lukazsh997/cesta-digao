@@ -1,4 +1,12 @@
-import type { Categoria, Produto, Sessao, Usuario } from './tipos';
+import type {
+  CestaEmMontagem,
+  CestaResumo,
+  CestaSalva,
+  Categoria,
+  Produto,
+  Sessao,
+  Usuario,
+} from './tipos';
 
 export class ErroApi extends Error {
   status: number;
@@ -70,4 +78,35 @@ export const api = {
 
   reativarProduto: (id: number) =>
     pedir<Produto>(`/api/produtos/${id}`, json('PUT', { ativo: true })),
+
+  cestas: () => pedir<CestaResumo[]>('/api/cestas'),
+
+  cesta: (id: number) => pedir<CestaSalva>(`/api/cestas/${id}`),
+
+  salvarCesta: (cesta: CestaEmMontagem) => {
+    // O servidor recebe o preço congelado de cada item. Omitir o campo faria
+    // ele pegar o preço de hoje, o que reescreveria uma cesta antiga.
+    const corpo = {
+      nome: cesta.nome,
+      margem_pct: cesta.margem_pct,
+      observacoes: cesta.observacoes,
+      status: 'finalizada' as const,
+      itens: cesta.itens.map((item) => ({
+        produto_id: item.produto_id,
+        nome_snapshot: item.nome,
+        quantidade: item.quantidade,
+        preco_unit_centavos: item.preco_unit_centavos,
+      })),
+      extras: cesta.extras,
+    };
+
+    return cesta.id
+      ? pedir<CestaSalva>(`/api/cestas/${cesta.id}`, json('PUT', corpo))
+      : pedir<CestaSalva>('/api/cestas', json('POST', corpo));
+  },
+
+  duplicarCesta: (id: number, reprecificar: boolean) =>
+    pedir<CestaSalva>(`/api/cestas/${id}/duplicar`, json('POST', { reprecificar })),
+
+  excluirCesta: (id: number) => pedir<{ ok: true }>(`/api/cestas/${id}`, { method: 'DELETE' }),
 };

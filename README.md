@@ -134,16 +134,27 @@ server/
     auth.js               Argon2id, sessões e os guards de rota
     seed.js               primeiro administrador e categorias iniciais
     migrations/           arquivos .sql numerados, aplicados em transação
-    routes/               auth, categorias, produtos
-    lib/                  dinheiro (centavos) e imagens (WebP)
+    routes/               auth, categorias, produtos, cestas
+    lib/                  dinheiro (centavos), calculo (totais), imagens (WebP)
 web/
   scripts/gerar-icones.mjs  ícones do PWA a partir de um SVG
   src/
     App.tsx               sessão, abas e o gate de login
     api.ts                cliente HTTP
-    telas/                Login, Catálogo, Admin
+    calculo.ts            espelho do cálculo do servidor, para o total ao vivo
+    cesta/contexto.tsx    cesta em montagem, compartilhada entre as telas
+    telas/                Login, Catálogo, Cesta, Histórico, Admin
     componentes/          BarraInferior, InstalarApp
 ```
+
+## Testes
+
+```bash
+cd server && npm test
+```
+
+Cobrem as duas contas que não podem errar: a conversão de dinheiro e os
+totais da cesta.
 
 ## Tabelas
 
@@ -153,7 +164,22 @@ Seis de domínio — `usuarios`, `categorias`, `produtos`, `cestas`,
 
 ## Fases
 
-1. **Fundação** — schema, autenticação, CRUD de produtos, shell PWA instalável
-2. **Montagem** — catálogo, carrinho, custos extras, cálculo, salvar e histórico
+1. ~~**Fundação** — schema, autenticação, CRUD de produtos, shell PWA instalável~~ ✔
+2. ~~**Montagem** — catálogo, carrinho, custos extras, cálculo, salvar e histórico~~ ✔
 3. **Offline** — cache em runtime, rascunho no IndexedDB, splash do iOS
 4. **Deploy** — Dockerfile, compose com Caddy, HTTPS e rotina de backup
+
+### A cesta em montagem
+
+Vive no navegador (`localStorage`) até você tocar em Salvar. Isso mantém o
+total respondendo a cada tecla sem ida ao servidor, e é a base para o rascunho
+offline da Fase 3.
+
+No momento em que um produto entra na cesta, o preço dele é **copiado**. A
+partir daí a linha não muda mais, nem se o produto for reajustado. Reabrir uma
+cesta do histórico devolve os preços daquela época.
+
+Duplicar tem duas formas: **Duplicar** mantém os preços congelados do original;
+**Duplicar com preços de hoje** vai ao cadastro buscar o valor atual de cada
+produto. A segunda recusa a operação se algum produto da cesta tiver sido
+apagado do cadastro, porque aí não há preço novo para buscar.

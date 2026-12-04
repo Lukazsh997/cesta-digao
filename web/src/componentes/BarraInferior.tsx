@@ -11,26 +11,37 @@ interface Props {
   ativa: Aba;
   aoTrocar: (aba: Aba) => void;
   mostrarAdmin: boolean;
+  itensNaCesta: number;
 }
 
-export function BarraInferior({ ativa, aoTrocar, mostrarAdmin }: Props) {
+export function BarraInferior({ ativa, aoTrocar, mostrarAdmin, itensNaCesta }: Props) {
   const abas = mostrarAdmin ? ABAS : ABAS.filter((aba) => aba.id !== 'admin');
 
   return (
     <nav className="barra" aria-label="Navegação principal">
-      {abas.map((aba) => (
-        <button
-          key={aba.id}
-          type="button"
-          onClick={() => aoTrocar(aba.id)}
-          aria-current={ativa === aba.id ? 'page' : undefined}
-        >
-          <span className="marca" aria-hidden="true">
-            {aba.marca}
-          </span>
-          {aba.rotulo}
-        </button>
-      ))}
+      {abas.map((aba) => {
+        const contagem = aba.id === 'cesta' ? itensNaCesta : 0;
+
+        return (
+          <button
+            key={aba.id}
+            type="button"
+            onClick={() => aoTrocar(aba.id)}
+            aria-current={ativa === aba.id ? 'page' : undefined}
+          >
+            <span className="marca" aria-hidden="true">
+              {aba.marca}
+              {contagem > 0 && <span className="contador">{contagem}</span>}
+            </span>
+            {aba.rotulo}
+            {contagem > 0 && (
+              <span className="sr">
+                , {contagem} {contagem === 1 ? 'item' : 'itens'}
+              </span>
+            )}
+          </button>
+        );
+      })}
     </nav>
   );
 }

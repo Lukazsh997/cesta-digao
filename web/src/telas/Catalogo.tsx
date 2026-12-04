@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
 import { emReais } from '../dinheiro';
+import { useCesta } from '../cesta/contexto';
 import type { Categoria, Produto } from '../tipos';
 import { InstalarApp } from '../componentes/InstalarApp';
 
 export function Catalogo() {
+  const { adicionar, quantidadeDe } = useCesta();
   const [produtos, setProdutos] = useState<Produto[]>([]);
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [busca, setBusca] = useState('');
@@ -101,6 +103,14 @@ export function Catalogo() {
                 por {produto.unidade}
                 {produto.categoria_nome ? ` · ${produto.categoria_nome}` : ''}
               </span>
+
+              <div className="linha" style={{ marginTop: 'auto', paddingTop: 8 }}>
+                <button type="button" className="botao" onClick={() => adicionar(produto)}>
+                  {quantidadeDe(produto.id) > 0
+                    ? `Na cesta (${String(quantidadeDe(produto.id)).replace('.', ',')})`
+                    : 'Adicionar'}
+                </button>
+              </div>
             </div>
           </article>
         ))}
