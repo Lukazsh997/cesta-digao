@@ -12,11 +12,17 @@ jobs:
     name: Testes e build do frontend
     runs-on: ubuntu-latest
     steps:
-      # Checa o commit da branch, nao o refs/pull/N/merge: neste repositorio
-      # o ref de merge nao e alcancavel pelo git fetch e o checkout falha.
+      # Em pull request, checa a branch de origem pelo NOME.
+      #
+      # Dois motivos. O refs/pull/N/merge, que e o padrao, nao e alcancavel
+      # pelo git fetch neste repositorio. E passar o SHA tambem nao resolve:
+      # o actions/checkout so reconhece hash de 40 caracteres, e este
+      # repositorio usa objetos SHA-256, de 64 — o hash acaba tratado como
+      # nome de branch e vira refs/heads/<hash>, que nao existe.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
 
       - uses: actions/setup-node@v4
         with:
@@ -49,9 +55,11 @@ jobs:
       packages: write
 
     steps:
+      # Mesmo motivo do job acima.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
 
       # Necessário para construir a variante arm64 (Mac com Apple Silicon,
       # Raspberry Pi) numa máquina x86.
