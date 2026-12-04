@@ -4,13 +4,47 @@ import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { config } from './config.js';
 
+/**
+ * O better-sqlite3 so procura o binario nativo quando o banco e aberto, nao no
+ * import. Sem isto o usuario recebe um "Could not locate the bindings file"
+ * com rastro de pilha e nenhuma pista do que fazer.
+ */
+function abrirBanco(caminho) {
+  try {
+    return new Database(caminho);
+  } catch (causa) {
+    const faltaBinario =
+      causa?.code === 'MODULE_NOT_FOUND' || /bindings file|\.node/i.test(String(causa?.message));
+
+    if (faltaBinario) {
+      console.error(
+        [
+          '',
+          'Nao foi possivel carregar o better-sqlite3 (modulo nativo).',
+          `  Node em uso: ${process.version} (${process.platform}-${process.arch})`,
+          '',
+          'Quase sempre e node_modules incompleto ou de outra maquina.',
+          'Rode dentro de server/:',
+          '',
+          '  npm ci',
+          '',
+          'Se persistir, apague node_modules e rode npm install de novo.',
+          '',
+        ].join('\n'),
+      );
+    }
+
+    throw causa;
+  }
+}
+
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const pastaMigrations = path.join(aqui, 'migrations');
 
 fs.mkdirSync(config.dataDir, { recursive: true });
 fs.mkdirSync(config.uploadsDir, { recursive: true });
 
-export const db = new Database(config.dbPath);
+export const db = abrirBanco(config.dbPath);
 
 // WAL deixa leitura e escrita concorrerem sem travar o processo.
 db.pragma('journal_mode = WAL');

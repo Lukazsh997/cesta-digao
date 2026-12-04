@@ -51,10 +51,16 @@ qualquer rota de tela cai no `index.html`.
 
 ## Windows
 
-Roda nativamente. `better-sqlite3`, `sharp` e `argon2` publicam binários
-prontos para Windows x64, então o `npm install` não precisa de compilador —
-desde que a versão do Node seja a 22 LTS. Em versão mais nova que os binários,
-o npm cai para compilar do zero e aí exige o Visual Studio Build Tools.
+Roda nativamente, em qualquer Node a partir da 22. Os três módulos nativos
+(`better-sqlite3`, `sharp` e `argon2`) usam N-API e trazem o binário de
+Windows x64 dentro do próprio pacote, então o `npm install` não baixa nem
+compila nada — não precisa de Visual Studio Build Tools.
+
+> Versões antigas do `better-sqlite3` (até a 12) compilavam por ABI do Node, e
+> em Node mais novo que os binários publicados a instalação falhava calada: o
+> erro só aparecia ao abrir o banco, como `Could not locate the bindings file`.
+> A 13 resolveu isso. Se você vir esse erro, está com `node_modules` antigo —
+> rode `npm ci` dentro de `server/`.
 
 O `openssl` não existe por padrão no Windows. Para gerar o segredo:
 
