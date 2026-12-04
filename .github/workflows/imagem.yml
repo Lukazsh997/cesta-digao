@@ -12,7 +12,11 @@ jobs:
     name: Testes e build do frontend
     runs-on: ubuntu-latest
     steps:
+      # Checa o commit da branch, nao o refs/pull/N/merge: neste repositorio
+      # o ref de merge nao e alcancavel pelo git fetch e o checkout falha.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - uses: actions/setup-node@v4
         with:
@@ -46,6 +50,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       # Necessário para construir a variante arm64 (Mac com Apple Silicon,
       # Raspberry Pi) numa máquina x86.
