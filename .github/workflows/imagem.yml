@@ -89,7 +89,11 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
+            # Checagem explicita da branch em vez de is_default_branch: o
+            # repositorio nasceu vazio e o GitHub elegeu como padrao a
+            # primeira branch empurrada, entao aquela condicao dava falso em
+            # main e a tag latest nunca saia.
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
             type=ref,event=tag
             type=sha,format=short
 
