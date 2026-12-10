@@ -5,7 +5,7 @@ apague da cópia que você entregar.
 
 ## 1. Defina a senha
 
-Abra o arquivo `.env` com o Bloco de Notas e preencha:
+Abra o arquivo `configuracao.env` com o Bloco de Notas e preencha:
 
 ```
 ADMIN_LOGIN=admin
@@ -46,7 +46,7 @@ A pasta inteira, **menos este arquivo**. O que vai:
 ```
 imagem.tar.gz      o sistema em si
 docker-compose.yml
-.env               já com a senha preenchida
+configuracao.env   já com a senha preenchida
 INICIAR.bat        PARAR.bat          (Windows)
 iniciar.command    parar.command      (Mac e Linux)
 LEIA-ME.txt        instruções para ele

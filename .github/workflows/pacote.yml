@@ -85,9 +85,9 @@ jobs:
           cp entrega/iniciar.command entrega/parar.command pacote/
           chmod +x pacote/iniciar.command pacote/parar.command
 
-          # No repositorio o arquivo tem outro nome, porque .env e ignorado
-          # pelo git. No pacote ele precisa se chamar .env.
-          cp entrega/configuracao.env pacote/.env
+          # Nome visivel de proposito: no Windows um arquivo .env fica
+          # oculto no Explorer e ninguem acha para preencher a senha.
+          cp entrega/configuracao.env pacote/
 
           echo "exportando a imagem..."
           docker save cesta-digao:entrega | gzip -9 > pacote/imagem.tar.gz
@@ -109,9 +109,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cd pacote && zip -r ../cesta-digao-entrega.zip . -x '.*' && cd ..
-          # O .env entra separado: o zip acima ignora arquivos ocultos.
-          zip -j cesta-digao-entrega.zip pacote/.env
+          cd pacote && zip -r ../cesta-digao-entrega.zip . && cd ..
           gh release create "${{ github.ref_name }}" cesta-digao-entrega.zip \
             --title "Cesta Digão ${{ github.ref_name }}" \
             --notes "Pacote pronto para rodar em casa. Baixe o zip, leia o ANTES-DE-ENTREGAR.md, preencha a senha no .env e copie para o pendrive."

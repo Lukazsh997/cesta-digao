@@ -11,13 +11,17 @@ services:
       # Se a porta 3000 já estiver ocupada, troque só o número da esquerda.
       - "3000:3000"
 
+    # Login e senha do primeiro acesso. env_file em vez de um arquivo .env:
+    # no Windows, nome começado com ponto fica invisível no Explorer, e aí
+    # ninguém acha o arquivo para preencher.
+    env_file:
+      - configuracao.env
+
     environment:
       # O acesso é por http://localhost, sem HTTPS, então o cookie não pode
       # exigir conexão segura.
       COOKIE_SECURE: "false"
       AUTH_MODE: "all"
-      ADMIN_LOGIN: ${ADMIN_LOGIN:-admin}
-      ADMIN_SENHA: ${ADMIN_SENHA:-}
 
     volumes:
       # Banco, fotos e sessões. É o que sobrevive a desligar o computador.
