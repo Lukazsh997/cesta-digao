@@ -1,0 +1,77 @@
+CESTA DIGAO
+Sistema para cadastrar produtos e montar cestas de cafe da manha,
+calculando quanto cada cesta custa.
+
+
+O QUE VOCE PRECISA INSTALAR ANTES
+---------------------------------
+
+So uma coisa: o Docker Desktop.
+
+  https://www.docker.com/products/docker-desktop/
+
+Baixe, instale, e abra o programa. Ele precisa estar aberto para o
+sistema funcionar - voce vai ver um icone de baleia perto do relogio.
+
+Nao precisa de mais nada. Nem internet, depois que o Docker estiver
+instalado.
+
+
+COMO LIGAR
+----------
+
+Copie esta pasta inteira para o computador. Pode ser a Area de
+Trabalho. Nao rode direto do pendrive.
+
+Windows ......... clique duas vezes em  INICIAR.bat
+Mac ou Linux .... clique duas vezes em  iniciar.command
+
+Na primeira vez demora uns dois minutos, porque ele esta instalando.
+Depois liga em segundos.
+
+O navegador abre sozinho em  http://localhost:3000
+
+
+COMO ENTRAR
+-----------
+
+O login e a senha estao anotados pela pessoa que te passou o sistema.
+Se nao tiver recebido, pergunte a ela.
+
+
+COMO DESLIGAR
+-------------
+
+Windows ......... clique duas vezes em  PARAR.bat
+Mac ou Linux .... clique duas vezes em  parar.command
+
+Desligar NAO apaga nada. Produtos, fotos e cestas continuam guardados
+e voltam quando voce ligar de novo.
+
+
+USAR COMO APLICATIVO
+--------------------
+
+No Chrome ou no Edge, com o sistema aberto, aparece um icone de
+instalar na barra de endereco, do lado direito. Clicando nele, o
+sistema vira um aplicativo com janela propria, sem as abas do
+navegador.
+
+No celular nao da para instalar por este caminho. Precisaria de um
+endereco na internet com certificado, o que foge do uso em casa.
+
+
+SE DER PROBLEMA
+---------------
+
+"Cannot connect to the Docker daemon"
+   O Docker Desktop nao esta aberto. Abra o programa, espere o icone
+   da baleia parar de se mexer, e tente de novo.
+
+"port is already allocated"
+   Outro programa ja esta usando a porta 3000. Avise quem te passou o
+   sistema: e uma linha para mudar.
+
+A pagina nao abre
+   Espere meio minuto e atualize. Se continuar, desligue e ligue de
+   novo pelos atalhos.

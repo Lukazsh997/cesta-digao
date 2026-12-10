@@ -1,0 +1,27 @@
+# Pacote de entrega: usa a imagem que vem no arquivo imagem.tar.gz.
+# Não baixa nada da internet.
+
+services:
+  app:
+    image: cesta-digao:entrega
+    container_name: cesta-digao
+    restart: unless-stopped
+
+    ports:
+      # Se a porta 3000 já estiver ocupada, troque só o número da esquerda.
+      - "3000:3000"
+
+    environment:
+      # O acesso é por http://localhost, sem HTTPS, então o cookie não pode
+      # exigir conexão segura.
+      COOKIE_SECURE: "false"
+      AUTH_MODE: "all"
+      ADMIN_LOGIN: ${ADMIN_LOGIN:-admin}
+      ADMIN_SENHA: ${ADMIN_SENHA:-}
+
+    volumes:
+      # Banco, fotos e sessões. É o que sobrevive a desligar o computador.
+      - dados:/app/data
+
+volumes:
+  dados:
