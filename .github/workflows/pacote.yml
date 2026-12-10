@@ -1,0 +1,116 @@
+name: Pacote de entrega
+
+# Gera a pasta que vai para o pendrive: a imagem ja construida mais os
+# atalhos. Quem receber nao precisa de git, de GitHub nem de internet.
+#
+# Dispara numa tag (v1.0.0, por exemplo) ou pelo botao Run workflow.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  pacote:
+    name: Montar o pacote
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      # Checkout a mao: este repositorio usa objetos SHA-256 e o
+      # actions/checkout inicializa o clone em SHA-1.
+      - name: Baixar o código
+        env:
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref_name }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${REPO}.git"
+          git -c protocol.version=2 fetch --depth=1 origin "${REF}"
+          git checkout FETCH_HEAD
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Uma arquitetura so: docker save exporta uma imagem por vez, e o
+      # destino e PC comum. Para Mac com Apple Silicon, trocar por
+      # linux/arm64 e gerar um pacote separado.
+      - name: Construir a imagem
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: cesta-digao:entrega
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Conferir que a imagem sobe e responde
+        run: |
+          docker run -d --name teste \
+            -e COOKIE_SECURE=false -e ADMIN_LOGIN=teste -e ADMIN_SENHA=teste123 \
+            -p 3000:3000 cesta-digao:entrega
+
+          # Espera o healthcheck do proprio container virar healthy.
+          for i in $(seq 1 30); do
+            estado=$(docker inspect -f '{{.State.Health.Status}}' teste 2>/dev/null || echo partiu)
+            [ "$estado" = "healthy" ] && break
+            [ "$estado" = "partiu" ] && { docker logs teste; exit 1; }
+            sleep 2
+          done
+
+          [ "$estado" = "healthy" ] || { echo "nao ficou healthy"; docker logs teste; exit 1; }
+
+          # Login de ponta a ponta, com a senha definida por ambiente.
+          codigo=$(curl -s -o /tmp/r.json -w '%{http_code}' -X POST \
+            http://localhost:3000/api/auth/login \
+            -H 'content-type: application/json' \
+            -d '{"login":"teste","senha":"teste123"}')
+
+          [ "$codigo" = "200" ] || { echo "login falhou: $codigo"; cat /tmp/r.json; docker logs teste; exit 1; }
+          echo "imagem ok: sobe, fica healthy e aceita login"
+
+          docker rm -f teste
+
+      - name: Montar a pasta de entrega
+        run: |
+          mkdir -p pacote
+          cp entrega/docker-compose.yml pacote/
+          cp entrega/LEIA-ME.txt pacote/
+          cp entrega/ANTES-DE-ENTREGAR.md pacote/
+          cp entrega/INICIAR.bat entrega/PARAR.bat pacote/
+          cp entrega/iniciar.command entrega/parar.command pacote/
+          chmod +x pacote/iniciar.command pacote/parar.command
+
+          # No repositorio o arquivo tem outro nome, porque .env e ignorado
+          # pelo git. No pacote ele precisa se chamar .env.
+          cp entrega/configuracao.env pacote/.env
+
+          echo "exportando a imagem..."
+          docker save cesta-digao:entrega | gzip -9 > pacote/imagem.tar.gz
+
+          echo
+          ls -lh pacote
+          echo
+          echo "tamanho total: $(du -sh pacote | cut -f1)"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cesta-digao-entrega
+          path: pacote/
+          include-hidden-files: true
+          retention-days: 30
+
+      - name: Publicar na release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd pacote && zip -r ../cesta-digao-entrega.zip . -x '.*' && cd ..
+          # O .env entra separado: o zip acima ignora arquivos ocultos.
+          zip -j cesta-digao-entrega.zip pacote/.env
+          gh release create "${{ github.ref_name }}" cesta-digao-entrega.zip \
+            --title "Cesta Digão ${{ github.ref_name }}" \
+            --notes "Pacote pronto para rodar em casa. Baixe o zip, leia o ANTES-DE-ENTREGAR.md, preencha a senha no .env e copie para o pendrive."
